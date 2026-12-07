@@ -1,10 +1,7 @@
 package main
 
 import (
-	"fmt"
-	"iter"
 	"math"
-	"slices"
 	"strconv"
 )
 
@@ -31,20 +28,59 @@ var (
 )
 
 func main() {
-	out := make(map[int][]Button)
-	for p := range Perms(input, 3) {
-		i := 0
-		for _, b := range p {
-			i = b.Apply(i)
-		}
-		out[i] = p
-	}
+	p1(input)
+	p2(input)
+}
 
+type item struct {
+	num  int
+	iter int
+}
+
+func p1(buttons []Button) {
+	stack := []*item{{}}
+	var num *item
+	out := map[int]struct{}{}
+	for len(stack) > 0 {
+		num, stack = stack[0], stack[1:]
+		for _, btn := range buttons {
+			n := btn.Apply(num.num)
+			if _, ok := out[n]; ok || n >= 10000 {
+				continue
+			}
+			out[n] = struct{}{}
+			iterCount := num.iter + 1
+			if iterCount < 3 {
+				stack = append(stack, &item{num: n, iter: num.iter + 1})
+			}
+		}
+	}
 	var sum int
 	for k := range out {
 		sum += k
 	}
-	fmt.Println(out)
+	println(sum)
+}
+
+func p2(buttons []Button) {
+	stack := []int{0}
+	var num int
+	out := map[int]struct{}{}
+	for len(stack) > 0 {
+		num, stack = stack[0], stack[1:]
+		for _, btn := range buttons {
+			n := btn.Apply(num)
+			if _, ok := out[n]; ok || n >= 10000 {
+				continue
+			}
+			out[n] = struct{}{}
+			stack = append(stack, n)
+		}
+	}
+	var sum int
+	for k := range out {
+		sum += k
+	}
 	println(sum)
 }
 
@@ -113,39 +149,5 @@ func Oct() ButtonFunc {
 	return func(i int) int {
 		out, _ := strconv.Atoi(strconv.FormatInt(int64(i), 8))
 		return out
-	}
-}
-
-func Perms[T any](s []T, k int) iter.Seq[[]T] {
-	return func(yield func([]T) bool) {
-		var wrapped bool
-		for l := k; l > 0; l-- {
-			ptrs := make([]int, l)
-			out := make([]T, l)
-			for {
-				if slices.Equal(ptrs, make([]int, l)) {
-					if wrapped {
-						return
-					}
-					wrapped = true
-				}
-				for idx := range l {
-					out[idx] = s[ptrs[idx]]
-				}
-				if !yield(out) {
-					return
-				}
-				ptrs[0]++
-				for i, ptr := range ptrs {
-					if ptr >= len(s) {
-						ptrs[i] = ptr % len(s)
-						if i+1 >= len(ptrs) {
-							break
-						}
-						ptrs[i+1]++
-					}
-				}
-			}
-		}
 	}
 }
