@@ -32,7 +32,53 @@ func (n Node) String() string {
 }
 
 func main() {
-	p1()
+	// p1()
+	p2()
+}
+
+func p2() {
+	nodes := parse("input.txt")
+	var stack []*Node
+	for _, node := range nodes {
+		if node.IsCorner() {
+			stack = append(stack, node)
+			break
+		}
+	}
+	nodeMap := make(map[int]*Node, len(nodes))
+	for _, node := range nodes {
+		nodeMap[node.ID] = node
+	}
+
+	counts := map[int]int{}
+	var n *Node
+	for len(stack) > 0 {
+		n, stack = stack[0], stack[1:]
+		for _, neighbor := range n.Neighbors {
+			nid := neighbor.ID
+			oldCount, ok := counts[nid]
+			if ok {
+				// we've seen this node already, check if we're getting there faster
+				newCount := counts[n.ID] + 1
+				if newCount < oldCount {
+					// we got there faster
+					// so we should record the new count
+					// and then add the value to the stack
+					counts[nid] = newCount
+					stack = append(stack, neighbor)
+				}
+			} else {
+				// we've never seen this node
+				// get the count and add it to the stack
+				counts[nid] = counts[n.ID] + 1
+				stack = append(stack, neighbor)
+			}
+		}
+	}
+	fmt.Println(nodeMap[1], counts[1])
+	fmt.Println(nodeMap[2], counts[2])
+	fmt.Println(nodeMap[3], counts[3])
+	fmt.Println(nodeMap[2026], counts[2026])
 }
 
 func p1() {
